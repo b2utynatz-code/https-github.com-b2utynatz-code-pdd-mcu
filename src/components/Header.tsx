@@ -13,7 +13,8 @@ import {
   LogOut,
   UserCheck,
   ClipboardList,
-  RotateCcw
+  RotateCcw,
+  BarChart3
 } from 'lucide-react';
 import { AuthUser } from '../types';
 import { REAL_SURVEY_PERSONNEL } from '../data/surveyData';
@@ -21,8 +22,8 @@ import { REAL_SURVEY_PERSONNEL } from '../data/surveyData';
 interface HeaderProps {
   currentUser?: AuthUser | null;
   onLogout?: () => void;
-  activeTab: 'dashboard' | 'directory' | 'matrix' | 'working-paper';
-  setActiveTab: (tab: 'dashboard' | 'directory' | 'matrix' | 'working-paper') => void;
+  activeTab: 'dashboard' | 'department-summary' | 'macro-surveys' | 'directory' | 'matrix' | 'working-paper';
+  setActiveTab: (tab: 'dashboard' | 'department-summary' | 'macro-surveys' | 'directory' | 'matrix' | 'working-paper') => void;
   onOpenAddModal: () => void;
   onOpenReportModal: () => void;
   onOpenImportExportModal: () => void;
@@ -231,6 +232,39 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <LayoutDashboard className={`w-4 h-4 ${activeTab === 'dashboard' ? 'text-pink-700' : 'text-slate-500'}`} />
               <span>แดชบอร์ดภาพรวม</span>
+            </button>
+
+            <button
+              id="tab-department-summary"
+              type="button"
+              onClick={() => setActiveTab('department-summary')}
+              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer ${
+                activeTab === 'department-summary'
+                  ? 'bg-pink-50 text-pink-900 border border-pink-200 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <Building2 className={`w-4 h-4 ${activeTab === 'department-summary' ? 'text-pink-700' : 'text-slate-500'}`} />
+              <span>สรุปผลสำรวจรายส่วนงาน</span>
+            </button>
+
+            <button
+              id="tab-macro-surveys"
+              type="button"
+              onClick={() => setActiveTab('macro-surveys')}
+              className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer ${
+                activeTab === 'macro-surveys'
+                  ? 'bg-pink-50 text-pink-900 border border-pink-200 shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+              }`}
+            >
+              <BarChart3 className={`w-4 h-4 ${activeTab === 'macro-surveys' ? 'text-pink-700' : 'text-slate-500'}`} />
+              <span>วิเคราะห์ผลสำรวจ 3 มิติ</span>
+              <span className={`ml-1 px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                activeTab === 'macro-surveys' ? 'bg-pink-700 text-white' : 'bg-pink-100 text-pink-800'
+              }`}>
+                57 ส่วนงาน
+              </span>
             </button>
 
             <button

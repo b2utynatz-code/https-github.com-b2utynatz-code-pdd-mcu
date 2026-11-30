@@ -17,11 +17,13 @@ import { ConfirmModal } from './components/ConfirmModal';
 import { MultiDutyModal } from './components/MultiDutyModal';
 import { EducationAlignmentModal } from './components/EducationAlignmentModal';
 import { AuditWorkingPaperView } from './components/AuditWorkingPaperView';
+import { MacroSurveyDashboard } from './components/MacroSurveyDashboard';
+import { DepartmentSummaryView } from './components/DepartmentSummaryView';
 import { calculateTenure } from './utils/helpers';
 import { evaluatePersonnelAlignment } from './utils/educationAlignment';
-import { Users, AlertCircle, Plus, CheckCircle2, FileSpreadsheet, RotateCcw, Trash2, Upload } from 'lucide-react';
+import { Users, AlertCircle, Plus, CheckCircle2, FileSpreadsheet, RotateCcw, Trash2, Upload, BarChart3, ShieldCheck, Building2 } from 'lucide-react';
 
-const STORAGE_KEY = 'mcu_audit_personnel_dataset_2569_v7';
+const STORAGE_KEY = 'mcu_audit_personnel_dataset_2569_v9';
 const AUTH_STORAGE_KEY = 'mcu_audit_current_user_v1';
 
 export default function App() {
@@ -39,16 +41,20 @@ export default function App() {
     return null;
   });
 
-  // Personnel dataset state: loaded with the newly processed survey dataset (219 records)
+  // Personnel dataset state: populated with the newly analyzed 238 personnel records from the 11 uploaded CSV files
   const [personnelList, setPersonnelList] = useState<Personnel[]>(() => {
     try {
-      // Remove older cached versions to ensure complete purge of previous datasets
+      // Remove all older cached versions to ensure clean dataset transition
+      localStorage.removeItem('mcu_audit_personnel_dataset_2569_v8');
+      localStorage.removeItem('mcu_audit_personnel_dataset_2569_v7');
       localStorage.removeItem('mcu_audit_personnel_dataset_2569_v6');
       localStorage.removeItem('mcu_audit_personnel_dataset_2569_v5');
       localStorage.removeItem('mcu_audit_personnel_dataset_2569_v4');
       localStorage.removeItem('mcu_audit_personnel_dataset_2569_v3');
       localStorage.removeItem('mcu_audit_personnel_dataset_2569_v2');
       localStorage.removeItem('mcu_audit_personnel_dataset_2569_v1');
+      localStorage.removeItem('mcu_audit_personnel_dataset');
+
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved !== null) {
         const parsed = JSON.parse(saved);
@@ -59,7 +65,7 @@ export default function App() {
     } catch {
       // Fallback
     }
-    // Default to the newly processed complete survey dataset (219 records)
+    // Default to the newly processed complete survey dataset (238 records)
     return REAL_SURVEY_PERSONNEL;
   });
 
@@ -73,7 +79,16 @@ export default function App() {
   }, [personnelList]);
 
   // Active top navigation tab
-  const [activeTab, setActiveTab] = useState<'dashboard' | 'directory' | 'matrix' | 'working-paper'>('dashboard');
+  const [activeTab, setActiveTab] = useState<'dashboard' | 'department-summary' | 'macro-surveys' | 'directory' | 'matrix' | 'working-paper'>('dashboard');
+  const [isCommitteeShareMode, setIsCommitteeShareMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      return params.get('view') === 'committee' || params.get('share') === 'committee';
+    } catch {
+      return false;
+    }
+  });
 
   // Filter state
   const [filters, setFilters] = useState<FilterState>({
@@ -109,12 +124,14 @@ export default function App() {
     try {
       const params = new URLSearchParams(window.location.search);
       const tabParam = params.get('tab');
-      if (tabParam === 'directory' || tabParam === 'matrix' || tabParam === 'dashboard' || tabParam === 'working-paper') {
-        setActiveTab(tabParam);
+      if (tabParam === 'directory' || tabParam === 'matrix' || tabParam === 'dashboard' || tabParam === 'working-paper' || tabParam === 'macro-surveys' || tabParam === 'department-summary') {
+        setActiveTab(tabParam as any);
       }
 
       const viewParam = params.get('view');
-      if (viewParam === 'working-paper' || viewParam === 'wp') {
+      if (viewParam === 'committee') {
+        setActiveTab('department-summary');
+      } else if (viewParam === 'working-paper' || viewParam === 'wp') {
         setActiveTab('working-paper');
       } else if (viewParam === 'report') {
         setIsReportModalOpen(true);
@@ -343,11 +360,38 @@ export default function App() {
     showToast('ออกจากระบบเรียบร้อยแล้ว');
   };
 
-  // If user is not authenticated, display login screen
+  // If user is not authenticated, display committee summary (when shared via ?view=committee) or login screen
   if (!currentUser) {
+    if (isCommitteeShareMode) {
+      return (
+        <div className="min-h-screen bg-slate-50 flex flex-col">
+          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+            <DepartmentSummaryView
+              personnelList={personnelList}
+              isCommitteeShareMode={true}
+              onRequestLogin={() => setIsCommitteeShareMode(false)}
+              onShowToast={showToast}
+            />
+          </main>
+          {toastMessage && (
+            <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-xs font-medium animate-fadeIn">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <span>{toastMessage}</span>
+            </div>
+          )}
+        </div>
+      );
+    }
+
     return (
       <div className="min-h-screen bg-slate-900">
-        <LoginPage onLogin={handleLogin} />
+        <LoginPage
+          onLogin={handleLogin}
+          onOpenCommitteeSummary={() => {
+            setIsCommitteeShareMode(true);
+            setActiveTab('department-summary');
+          }}
+        />
         {toastMessage && (
           <div className="fixed bottom-5 right-5 z-50 bg-slate-900 text-white px-4 py-2.5 rounded-xl shadow-lg border border-slate-700 flex items-center gap-2.5 text-xs font-medium animate-fadeIn">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -405,6 +449,24 @@ export default function App() {
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('department-summary')}
+                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-white text-pink-900 hover:bg-pink-50 text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer"
+                  title="เปิดหน้าสรุปผลสำรวจรายส่วนงานสำหรับแชร์ให้คณะกรรมการ"
+                >
+                  <Building2 className="w-4 h-4 text-pink-700" />
+                  <span>สรุปผลสำรวจรายส่วนงาน (คณะกรรมการ)</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('macro-surveys')}
+                  className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white border border-pink-400/40 text-xs sm:text-sm font-semibold transition cursor-pointer"
+                  title="ดูรายงานผลการวิเคราะห์สำรวจ 3 มิติ (การแบ่งแยกหน้าที่, ภาระงาน & ความเพียงพอ, การพัฒนาทักษะ)"
+                >
+                  <BarChart3 className="w-4 h-4 text-pink-300" />
+                  <span>วิเคราะห์ผลสำรวจ 3 มิติ (57 ส่วนงาน)</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setIsReportModalOpen(true)}
@@ -551,6 +613,34 @@ export default function App() {
               </>
             )}
           </div>
+        )}
+
+        {/* Tab: Department Summary for Committee Sharing */}
+        {activeTab === 'department-summary' && (
+          <DepartmentSummaryView
+            personnelList={personnelList}
+            onNavigateToDirectory={(deptName) => {
+              setFilters(prev => ({
+                ...prev,
+                department: deptName,
+                searchQuery: '',
+              }));
+              setActiveTab('directory');
+            }}
+            onShowToast={showToast}
+          />
+        )}
+
+        {/* Tab: Macro Survey Analysis (3 Dimensions: SoD, Workload & Adequacy, Skills & Training) */}
+        {activeTab === 'macro-surveys' && (
+          <MacroSurveyDashboard
+            onNavigateToDirectory={(searchKey) => {
+              if (searchKey) {
+                setFilters(prev => ({ ...prev, searchQuery: searchKey }));
+              }
+              setActiveTab('directory');
+            }}
+          />
         )}
 
         {/* Tab 2: Directory & Search View */}

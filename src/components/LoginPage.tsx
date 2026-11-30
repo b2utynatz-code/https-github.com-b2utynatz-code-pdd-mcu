@@ -10,14 +10,16 @@ import {
   ArrowRight, 
   AlertCircle, 
   KeyRound,
-  Sparkles
+  Sparkles,
+  Building2
 } from 'lucide-react';
 
 interface LoginPageProps {
   onLogin: (user: AuthUser, remember: boolean) => void;
+  onOpenCommitteeSummary?: () => void;
 }
 
-export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
+export const LoginPage: React.FC<LoginPageProps> = ({ onLogin, onOpenCommitteeSummary }) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -178,6 +180,19 @@ export const LoginPage: React.FC<LoginPageProps> = ({ onLogin }) => {
               )}
             </button>
           </form>
+
+          {onOpenCommitteeSummary && (
+            <div className="pt-4 border-t border-slate-100">
+              <button
+                type="button"
+                onClick={onOpenCommitteeSummary}
+                className="w-full py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold text-xs sm:text-sm transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <Building2 className="w-4 h-4 text-pink-700" />
+                <span>เปิดดูหน้าสรุปผลสำรวจรายส่วนงาน (สำหรับคณะกรรมการ)</span>
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Security Footer Notice */}
